@@ -19,12 +19,21 @@ FetchContent_MakeAvailable(raylib)
 
 add_executable(nbody
         src/main.cpp
-        src/sim/particle_system.cpp
-        src/sim/octree.cpp
+        src/main.cpp
+        include/render/render.hpp
+        include/sim/particle_system.hpp
+        include/sim/integrator.hpp
+        include/sim/octree.hpp
+        src/render/render.cpp
         src/sim/integrator.cpp
-        src/render/renderer.cpp
-        src/main.cpp
-        src/main.cpp
+        src/sim/octree.cpp
+        src/sim/particle_system.cpp
+        #src/sim/particle_system.cpp
+        #src/sim/octree.cpp
+        #src/sim/integrator.cpp
+        #src/render/renderer.cpp
+        #src/main.cpp
+        #src/main.cpp
 )
 
 target_include_directories(nbody PRIVATE include)

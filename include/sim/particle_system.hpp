@@ -1,0 +1,8 @@
+//
+// Created by rafa on 11/22/26.
+//
+
+#ifndef NBODY_PARTICLE_SYSTEM_HPP
+#define NBODY_PARTICLE_SYSTEM_HPP
+
+#endif //NBODY_PARTICLE_SYSTEM_HPP
