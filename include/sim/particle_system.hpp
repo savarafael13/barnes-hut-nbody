@@ -1,8 +1,22 @@
-//
-// Created by rafa on 11/22/26.
-//
+#pragma once
+#include <vector>
+#include <random>
 
-#ifndef NBODY_PARTICLE_SYSTEM_HPP
-#define NBODY_PARTICLE_SYSTEM_HPP
+//Struct of Arrays - DOD(Data Oriented Design)
+struct ParticleSystem {
+    // position
+    std::vector<float> pos_x,pos_y,pos_z;
+    // velocity components
+    std::vector<float> vx,vy,vz;
+    //acceleration components ( what u accumultae from gravity each step )
+    std::vector<float> ax,ay,az;
+    //mass
+    std::vector<float> m;
 
-#endif //NBODY_PARTICLE_SYSTEM_HPP
+    // constructor
+    ParticleSystem(std::size_t n);
+
+    //initial condition function
+    void initialState();
+};
+
