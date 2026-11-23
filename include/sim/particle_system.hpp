@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstddef>
 
-//Struct of Arrays - DOD(Data Oriented Design)
+//Struct of Arrays - DOD(Data Oriented Design) w
 struct ParticleSystem {
     // position
     std::vector<float> pos_x,pos_y,pos_z;
