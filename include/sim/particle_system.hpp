@@ -1,6 +1,8 @@
 #pragma once
 #include <vector>
 #include <random>
+#include <cmath>
+#include <cstddef>
 
 //Struct of Arrays - DOD(Data Oriented Design)
 struct ParticleSystem {
@@ -17,6 +19,6 @@ struct ParticleSystem {
     ParticleSystem(std::size_t n);
 
     //initial condition function
-    void initialState();
+    void initialState(std::size_t n , float total_mass , float radius);
 };
 

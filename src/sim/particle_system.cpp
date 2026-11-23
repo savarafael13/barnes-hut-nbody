@@ -45,13 +45,26 @@ void ParticleSystem::initialState(std::size_t n,float total_mass , float radius)
         float theta = dist(rng) ;
         //r distance from 0 to radius
         float r = radius * std::sqrt(dist01(rng));
+        // if r is 0 or close to 0 ensure it doenst break 1e-4 = 1* 10^-4 = 0.0001
+        if (r < 1e-4f) r= 1e-4f;
 
         //positions
         pos_x[i] = r * std::cos(theta) ;
         pos_y[i] = r * std::sin(theta);
         pos_z[i] = z_dist(rng);
 
-        //
+        // mass - equal per particle
+        m[i] = total_mass / n;
+
+        //velocity circular orbit
+
+        float M_enc = total_mass * (r / radius) * (r / radius);
+        float v = std::sqrt(G * M_enc / r) ;
+        vx[i] = -v * std::sin(theta);
+        vy[i] = v * std::cos(theta);
+        vz[i] = 0.0f;
+
+        //acc is 0 at first
 
     }
 }
