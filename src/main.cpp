@@ -15,7 +15,7 @@ int main() {
 
 
     while (!WindowShouldClose()) {
-        step(ps,0.002f); //
+        for (int k=0 ; k<4;++k) step(ps,0.001f); //
         BeginDrawing();
         drawParticles(ps);
         ClearBackground(BLACK);
