@@ -1,3 +1,46 @@
-//
-// Created by rafa on 11/22/26.
-//
+#include "sim/integrator.hpp"
+
+void step(ParticleSystem& ps , float dt) {
+
+    std::size_t n = ps.pos_x.size();
+    const float eps = 0.01f;
+    const float G = 1.0f;
+
+    for (std::size_t i=0 ; i<n ;i++) {
+        // zero accelerations
+        ps.ax[i]=0.0f;
+        ps.ay[i]=0.0f;
+        ps.az[i]=0.0f;
+
+        for (std::size_t j=i+1;j<n;j++) {
+            //force accumulation
+            // d =( dx , dy,dz) vector from i to j
+            float dx = ps.pos_x[j] - ps.pos_x[i] ;
+            float dy = ps.pos_y[j] - ps.pos_y[i];
+            float dz = ps.pos_z[j] - ps.pos_z[i];
+
+            // |d|^2 = dx^2 + dy^2 + dz^2
+            // r2 = dx^2 + dy^2 + dz^2 + ε^2 ( added softening ε so it never is 0 )
+            // r2 is softened squared distance between 2 particles
+            float r2 = dx*dx +dy*dy + dz*dz + eps*eps;
+
+            // inv r3 = 1/r^3
+            float inv_r3 = 1.0f / (r2*std::sqrt(r2));
+
+            //accumulate  particle i accelerates toward j
+            //gravity is constant  , m[j] the source mass pulling on i , dx direction component from i to j , inv_r3 1/r^3 falloff
+            ps.ax[i] += G * ps.m[j] *dx *inv_r3;
+            ps.ay[i] += G * ps.m[j] *dy *inv_r3;
+            ps.az[i] += G * ps.m[j] *dz *inv_r3;
+
+            // particle j accelerates toward i with the same magnitude but opposite direction so ps.m[i] and -
+            ps.ax[j] -= G * ps.m[i] * dx * inv_r3;
+            ps.ay[j] -= G* ps.m[i] *dy * inv_r3;
+            ps.az[j] -= G * ps.m[i] *dz * inv_r3;
+
+        }
+
+
+
+    }
+}
