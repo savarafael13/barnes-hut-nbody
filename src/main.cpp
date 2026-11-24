@@ -2,6 +2,7 @@
 #include <omp.h>
 //#include "sim/particle_system.hpp"
 
+
 int main() {
     InitWindow(1280, 720, "Barnes-Hut N-Body");
     SetTargetFPS(60);

@@ -6,13 +6,14 @@ void step(ParticleSystem& ps , float dt) {
     std::size_t n = ps.pos_x.size();
     const float eps = 0.01f;
     const float G = 1.0f;
-
-    for (std::size_t i=0 ; i<n ;i++) {
-        // zero accelerations
+    // zero accelerations
+    for (std::size_t i=0;i<n;i++) {
         ps.ax[i]=0.0f;
         ps.ay[i]=0.0f;
         ps.az[i]=0.0f;
+    }
 
+    for (std::size_t i=0 ; i<n ;i++) {
         for (std::size_t j=i+1;j<n;j++) {
             //force accumulation
             // d =( dx , dy,dz) vector from i to j
