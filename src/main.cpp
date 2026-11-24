@@ -1,14 +1,23 @@
 #include <raylib.h>
 #include <omp.h>
-//#include "sim/particle_system.hpp"
 
+#include "render/render.hpp"
+#include "sim/particle_system.hpp"
+#include "sim/integrator.hpp"
 
 int main() {
     InitWindow(1280, 720, "Barnes-Hut N-Body");
     SetTargetFPS(60);
 
+    //
+    ParticleSystem ps(512);
+    ps.initialState(512,1.0f,3.0f);
+
+
     while (!WindowShouldClose()) {
+        step(ps,0.002f); //
         BeginDrawing();
+        drawParticles(ps);
         ClearBackground(BLACK);
         DrawFPS(16, 16);
         EndDrawing();
