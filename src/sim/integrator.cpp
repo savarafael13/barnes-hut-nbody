@@ -1,5 +1,6 @@
 #include "sim/integrator.hpp"
 
+// dt is timestep
 void step(ParticleSystem& ps , float dt) {
 
     std::size_t n = ps.pos_x.size();
@@ -39,8 +40,17 @@ void step(ParticleSystem& ps , float dt) {
             ps.az[j] -= G * ps.m[i] *dz * inv_r3;
 
         }
-
-
+    }
+    // leap frog kick drift for now
+    for ( std::size_t i=0;i<n;i++) {
+        //kick
+        ps.vx[i] += ps.ax[i] * dt;
+        ps.vy[i] += ps.ay[i] *dt;
+        ps.vz[i] += ps.az[i] *dt;
+        //drift
+        ps.pos_x[i] += ps.vx[i] *dt;
+        ps.pos_y[i] += ps.vy[i] *dt;
+        ps.pos_z[i] += ps.vz[i] *dt;
 
     }
 }
