@@ -69,3 +69,7 @@ Testing/
 
 .idea/
 cmake-build-*/
+
+.idea/
+cmake-build-*/
+build/
