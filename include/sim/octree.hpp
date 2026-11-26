@@ -13,6 +13,7 @@ struct Node {
     int children[8] = {-1 ,-1,-1,-1,-1,-1,-1,-1};
     int body_idx = -1;
 
+    Node() = default;
     Node(float cx , float cy , float cz , float half_size ) : cx(cx) , cy(cy), cz(cz ), half_size(half_size) {};
 
 };
@@ -20,15 +21,14 @@ struct Node {
 class Octree {
 private:
     std::vector<Node> nodes;
-
-public:
-    //build , insert , walk , clear
-    void build(const ParticleSystem& ps);
-
-    void insert(std::size_t p , int node_idx , int depth );
-
-    void computeForce(ParticleSystem& ps , float theta);
+    int max_depth = 24;
 
     void clear();
+    void insert(int p, int node_idx, int depth, const ParticleSystem& ps);
+    void walk(int target_idx, int node_idx, const ParticleSystem& ps,
+              float theta, float G, float eps) const;
 
+public:
+    void build(const ParticleSystem& ps, int max_depth = 24);
+    void computeForce(ParticleSystem& ps, float theta, float G, float eps) const;
 };
