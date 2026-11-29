@@ -10,12 +10,12 @@ int main() {
     SetTargetFPS(60);
 
     //
-    ParticleSystem ps(2);
-    ps.initialState(2,1.0f,3.0f);
+    ParticleSystem ps(1024);
+    ps.initialState(1024,1.0f,3.0f);
 
 
     while (!WindowShouldClose()) {
-        for (int k=0 ; k<4;++k) step(ps,0.001f); //
+        step(ps,0.001f); //
         BeginDrawing();
         drawParticles(ps);
         ClearBackground(BLACK);

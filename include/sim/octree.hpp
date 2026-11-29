@@ -23,12 +23,13 @@ private:
     std::vector<Node> nodes;
     int max_depth = 24;
 
-    void clear();
+
     void insert(int p, int node_idx, int depth, const ParticleSystem& ps);
-    void walk(int target_idx, int node_idx, const ParticleSystem& ps,
+    void walk(int target_idx, int node_idx, ParticleSystem& ps,
               float theta, float G, float eps) const;
 
 public:
+    void clear();
     void build(const ParticleSystem& ps, int max_depth = 24);
     void computeForce(ParticleSystem& ps, float theta, float G, float eps) const;
 };
