@@ -121,5 +121,64 @@ void Octree::build(const ParticleSystem &ps, int max_depth) {
     for (std::size_t i = 0 ;i<n;++i) {
         insert (i,0,0,ps);
     }
+}
 
+
+void Octree::walk(int target_idx, int node_idx, ParticleSystem &ps, float theta, float G, float eps) const {
+    if (nodes[node_idx].body_idx == -1) return; // leaf return
+    if (nodes[node_idx].body_idx >=0 and nodes[node_idx].body_idx == target_idx) return ;//particle doesnt pull on itself
+
+    if (nodes[node_idx].body_idx >=0 or nodes[node_idx].body_idx == -3) {
+        float dx = nodes[node_idx].com_x -ps.pos_x[target_idx];
+        float dy = nodes[node_idx].com_y -ps.pos_y[target_idx];
+        float dz = nodes[node_idx].com_z -ps.pos_z[target_idx];
+
+        float r2 = dx*dx + dy*dy + dz*dz + eps*eps;
+        float inv_r3 = 1.0f / (r2* std::sqrt(r2));
+
+        ps.ax[target_idx] += G * nodes[node_idx].total_mass * dx * inv_r3;
+        ps.ay[target_idx] += G * nodes[node_idx].total_mass * dy * inv_r3;
+        ps.az[target_idx] += G * nodes[node_idx].total_mass * dz * inv_r3;
+    }
+
+    else if (nodes[node_idx].body_idx == -2) {
+        float s = 2* nodes[node_idx].half_size;
+        float dx = nodes[node_idx].com_x - ps.pos_x[target_idx];
+        float dy = nodes[node_idx].com_y - ps.pos_y[target_idx];
+        float dz = nodes[node_idx].com_z - ps.pos_z[target_idx];
+        float d = std::sqrt(dx*dx + dy*dy + dz*dz);
+
+        if (s / d <theta) {
+
+
+            float r2 = dx*dx + dy*dy + dz*dz + eps*eps;
+            float inv_r3 = 1.0f / (r2* std::sqrt(r2));
+
+            ps.ax[target_idx] += G * nodes[node_idx].total_mass * dx * inv_r3;
+            ps.ay[target_idx] += G * nodes[node_idx].total_mass * dy * inv_r3;
+            ps.az[target_idx] += G * nodes[node_idx].total_mass * dz * inv_r3;
+        }
+        else {
+            for (std::size_t i=0;i<8;++i) {
+                if (nodes[node_idx].children[i] != -1) {
+                    walk(target_idx,nodes[node_idx].children[i] , ps , theta , G ,eps);
+                }
+            }
+        }
+
+
+    }
+
+
+
+}
+
+void Octree::computeForce(ParticleSystem &ps, float theta, float G, float eps) const {
+    std::size_t n = ps.pos_x.size();
+    for (std::size_t i=0;i<n;i++) {
+        ps.ax[i] =0.0f;
+        ps.ay[i] =0.0f;
+        ps.az[i] =0.0f;
+        walk(i,0,ps,theta,G,eps);
+    }
 }
