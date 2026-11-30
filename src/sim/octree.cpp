@@ -81,3 +81,45 @@ void Octree::insert(int p, int node_idx, int depth, const ParticleSystem& ps) {
         addParticleMass(nodes[node_idx],p,ps);
     }
 }
+
+void Octree::clear() {
+    nodes.clear();
+}
+
+
+void Octree::build(const ParticleSystem &ps, int max_depth) {
+    this->max_depth = max_depth;
+    clear();
+    if (ps.pos_x.size() == 0) return ;
+    std::size_t n =ps.pos_x.size();
+    nodes.reserve(8* n); // for emplaceback so no potential error
+
+    float min_x = ps.pos_x[0], max_x = ps.pos_x[0];
+    float min_y = ps.pos_y[0], max_y = ps.pos_y[0];
+    float min_z = ps.pos_z[0], max_z = ps.pos_z[0];
+
+    for ( std::size_t i=1;i < n; ++i) {
+        min_x = std::min(min_x, ps.pos_x[i]);
+        min_y = std::min(min_y, ps.pos_y[i]);
+        min_z = std::min(min_z, ps.pos_z[i]);
+        max_x = std::max(max_x, ps.pos_x[i]);
+        max_y = std::max(max_y, ps.pos_y[i]);
+        max_z = std::max(max_z, ps.pos_z[i]);
+    }
+
+    float cx = (min_x + max_x) /2;
+    float cy = (min_y + max_y ) / 2;
+    float cz = (min_z + max_z ) /2;
+    float he_x = (max_x - min_x) /2 ;//half extent
+    float he_y = (max_y - min_y) /2 ;
+    float he_z = (max_z - min_z) /2;
+    float half_size = std::max({he_x, he_y, he_z});
+    half_size *= 1.01;
+    half_size = std::max(half_size, 1e-4f);// ensure it isnt 0
+    nodes.emplace_back(cx,cy,cz,half_size);
+
+    for (std::size_t i = 0 ;i<n;++i) {
+        insert (i,0,0,ps);
+    }
+
+}

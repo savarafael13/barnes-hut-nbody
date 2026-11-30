@@ -17,8 +17,9 @@ int main() {
     while (!WindowShouldClose()) {
         step(ps,0.001f); //
         BeginDrawing();
-        drawParticles(ps);
         ClearBackground(BLACK);
+        drawParticles(ps);
+
         DrawFPS(16, 16);
         EndDrawing();
     }

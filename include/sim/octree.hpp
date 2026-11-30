@@ -2,7 +2,7 @@
 #include <vector>
 #include "sim/particle_system.hpp"
 #include <cstddef>
-
+#include <algorithm>
 struct Node {
 
 
