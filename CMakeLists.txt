@@ -19,7 +19,7 @@ FetchContent_MakeAvailable(raylib)
 
 add_executable(nbody
         src/main.cpp
-        src/main.cpp
+
         include/render/render.hpp
         include/sim/particle_system.hpp
         include/sim/integrator.hpp

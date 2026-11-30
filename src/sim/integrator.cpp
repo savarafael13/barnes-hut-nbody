@@ -1,6 +1,28 @@
 #include "sim/integrator.hpp"
 
-// dt is timestep
+
+static void kick(ParticleSystem& ps , float dt ) {
+    // leap frog kick drift for now
+    std::size_t n =ps.pos_x.size();
+    for ( std::size_t i=0;i<n;i++) {
+        //kick
+        ps.vx[i] += ps.ax[i] * dt;
+        ps.vy[i] += ps.ay[i] *dt;
+        ps.vz[i] += ps.az[i] *dt;
+
+    }
+}
+static void drift(ParticleSystem& ps , float dt) {
+    std::size_t n = ps.pos_x.size();
+    for (std::size_t i=0;i < n; i++) {
+        //drift
+        ps.pos_x[i] += ps.vx[i] *dt;
+        ps.pos_y[i] += ps.vy[i] *dt;
+        ps.pos_z[i] += ps.vz[i] *dt;
+    }
+
+}
+// dt is timestep brute force step
 void step(ParticleSystem& ps , float dt) {
 
     std::size_t n = ps.pos_x.size();
@@ -42,16 +64,15 @@ void step(ParticleSystem& ps , float dt) {
 
         }
     }
-    // leap frog kick drift for now
-    for ( std::size_t i=0;i<n;i++) {
-        //kick
-        ps.vx[i] += ps.ax[i] * dt;
-        ps.vy[i] += ps.ay[i] *dt;
-        ps.vz[i] += ps.az[i] *dt;
-        //drift
-        ps.pos_x[i] += ps.vx[i] *dt;
-        ps.pos_y[i] += ps.vy[i] *dt;
-        ps.pos_z[i] += ps.vz[i] *dt;
+    kick(ps,dt);
+    drift(ps,dt);
+}
+//barnes hut leapfrog kick drfit kick
+void step(ParticleSystem& ps , Octree& tree , float dt,float theta , float G ,float eps) {
 
-    }
+    kick(ps , 0.5f*dt );
+    drift(ps,dt);
+    tree.build(ps);
+    tree.computeForce(ps,theta,G,eps);
+    kick(ps,0.5f*dt);
 }
