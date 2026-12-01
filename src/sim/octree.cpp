@@ -169,21 +169,63 @@ void Octree::walk(int target_idx, int node_idx, ParticleSystem &ps, float theta,
                 }
             }
         }
-
-
     }
-
-
-
 }
+
+void Octree::walkIterative(int target_idx, int node_idx, ParticleSystem &ps, float theta, float G, float eps) const {
+    const float px = ps.pos_x[target_idx];
+    const float py = ps.pos_y[target_idx];
+    const float pz = ps.pos_z[target_idx];
+    const float theta2 = theta * theta;
+    const float eps2 = eps * eps;
+
+    float acc_x = 0.0f;
+    float acc_y = 0.0f;
+    float acc_z = 0.0f;
+
+    int stack[256];
+    int sp = 0;
+    stack[sp++] = node_idx;
+
+    while ( sp > 0) {
+        const Node& node = nodes[stack[--sp]]; // pop top node
+
+        if (node.body_idx == -1 || node.body_idx == target_idx) continue; // skip self or empty
+
+        float dx = node.com_x - px;
+        float dy = node.com_y - py;
+        float dz = node.com_z - pz;
+        float dist2 = dx *dx + dy*dy+dz*dz;
+
+        bool is_leaf = (node.body_idx >= 0 || node.body_idx == -3);
+        float s= 2.0f * node.half_size;
+
+        if (is_leaf || ( s*s < theta2 * dist2)) {
+            float r2 = dist2 + eps2;
+            float inv_r3 = 1.0f / (r2 * std::sqrt(r2));
+            float f = G *node.total_mass * inv_r3;
+            acc_x += f *dx;
+            acc_y += f*dy;
+            acc_z += f*dz;
+        }
+        else { // internal
+            for (int i=0;i<8; ++i) {
+                if (node.children[i] != -1 && sp <256) {
+                    stack[sp++] = node.children[i];
+                }
+            }
+        }
+    }
+    ps.ax[target_idx] = acc_x;
+    ps.ay[target_idx] = acc_y;
+    ps.az[target_idx] = acc_z;
+}
+
 
 void Octree::computeForce(ParticleSystem &ps, float theta, float G, float eps) const {
     std::size_t n = ps.pos_x.size();
     #pragma omp parallel for schedule(dynamic,64) // multithreading
     for (std::size_t i=0;i<n;i++) {
-        ps.ax[i] =0.0f;
-        ps.ay[i] =0.0f;
-        ps.az[i] =0.0f;
-        walk(i,0,ps,theta,G,eps);
+        walkIterative(i,0,ps,theta,G,eps);
     }
 }

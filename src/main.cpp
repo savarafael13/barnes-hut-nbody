@@ -11,11 +11,11 @@ int main() {
     SetTargetFPS(60);
 
     //
-    ParticleSystem ps(10000);
+    ParticleSystem ps(20000);
     Octree tree;
-    ps.initialState(10000,1.0f,3.0f);
+    ps.initialState(20000,1.0f,3.0f);
     tree.build(ps);
-    tree.computeForce(ps,0.5f,1.0f,0.01f);
+    tree.computeForce(ps,0.75f,1.0f,0.01f);
 
     while (!WindowShouldClose()) {
         step(ps,tree,0.001f);

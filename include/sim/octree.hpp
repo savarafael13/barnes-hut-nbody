@@ -28,6 +28,7 @@ private:
     void insert(int p, int node_idx, int depth, const ParticleSystem& ps);
     void walk(int target_idx, int node_idx, ParticleSystem& ps,
               float theta, float G, float eps) const;
+    void walkIterative(int target_idx , int node_idx , ParticleSystem& ps , float theta , float G , float eps) const;
 
 public:
     void clear();
