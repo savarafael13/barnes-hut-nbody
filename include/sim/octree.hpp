@@ -22,6 +22,7 @@ class Octree {
 private:
     std::vector<Node> nodes;
     int max_depth = 24;
+    int getOrCreateChild(int node_idx , int oct);
 
 
     void insert(int p, int node_idx, int depth, const ParticleSystem& ps);

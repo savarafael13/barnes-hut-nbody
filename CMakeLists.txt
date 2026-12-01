@@ -28,12 +28,7 @@ add_executable(nbody
         src/sim/integrator.cpp
         src/sim/octree.cpp
         src/sim/particle_system.cpp
-        #src/sim/particle_system.cpp
-        #src/sim/octree.cpp
-        #src/sim/integrator.cpp
-        #src/render/renderer.cpp
-        #src/main.cpp
-        #src/main.cpp
+
 )
 
 target_include_directories(nbody PRIVATE include)

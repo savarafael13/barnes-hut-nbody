@@ -21,6 +21,21 @@ static void addParticleMass(Node& node , int p , const ParticleSystem& ps) {
 
 }
 
+int Octree::getOrCreateChild(int node_idx, int oct) {
+    int child = nodes[node_idx].children[oct];
+    if (child != -1) return child;
+
+    float child_half = nodes[node_idx].half_size * 0.5f;
+    float child_cx = nodes[node_idx].cx + ((oct & 1) ? child_half : - child_half);
+    float child_cy = nodes[node_idx].cy + (((oct >> 1) & 1) ? child_half : -child_half);
+    float child_cz = nodes[node_idx].cz + (((oct >> 2) & 1) ? child_half : -child_half);
+
+    child = static_cast<int>(nodes.size());
+    nodes.emplace_back(child_cx,child_cy, child_cz , child_half);
+    nodes[node_idx].children[oct] = child ;
+    return child;
+}
+
 
 void Octree::insert(int p, int node_idx, int depth, const ParticleSystem& ps) {
 
@@ -47,26 +62,14 @@ void Octree::insert(int p, int node_idx, int depth, const ParticleSystem& ps) {
             // keep oldp mass and com and fold p into this internal node
             addParticleMass(nodes[node_idx],p,ps);
 
-            float cx = nodes[node_idx].cx;
-            float cy = nodes[node_idx].cy;
-            float cz = nodes[node_idx].cz;
-            float child_half = nodes[node_idx].half_size * 0.5f;
 
-            for (int i=0; i< 8; ++i) {
-
-                float child_cx = cx + ((i & 1) ? child_half : -child_half);
-                float child_cy = cy + (((i>>1) & 1) ? child_half : -child_half);
-                float child_cz = cz + (((i>>2) & 1) ? child_half : -child_half);
-                int child_idx = static_cast<int>(nodes.size());
-                nodes.emplace_back(child_cx , child_cy,child_cz,child_half);
-                nodes[node_idx].children[i] = child_idx;
-
-            }
             //route both old p and p into their child octants
             int old_oct = getOctant(old_p, nodes[node_idx],ps);
             int new_oct = getOctant(p, nodes[node_idx],ps);
-            insert(old_p , nodes[node_idx].children[old_oct],depth + 1 , ps);
-            insert(p,nodes[node_idx].children[new_oct],depth+1,ps);
+            int old_child = getOrCreateChild(node_idx,old_oct);
+            int new_child = getOrCreateChild(node_idx,new_oct);
+            insert(old_p , old_child,depth + 1 , ps);
+            insert(p,new_child,depth+1,ps);
 
         }
     }
@@ -74,7 +77,8 @@ void Octree::insert(int p, int node_idx, int depth, const ParticleSystem& ps) {
         //internal node update mass com then descned
         addParticleMass(nodes[node_idx] , p ,ps);
         int oct = getOctant(p,nodes[node_idx],ps);
-        insert(p,nodes[node_idx].children[oct],depth + 1 ,ps);
+        int child = getOrCreateChild(node_idx,oct);
+        insert(p,child,depth + 1 ,ps);
     }
     else if (nodes[node_idx].body_idx == -3) {
         //existing multi particle leaf at max depth
@@ -146,12 +150,12 @@ void Octree::walk(int target_idx, int node_idx, ParticleSystem &ps, float theta,
         float dx = nodes[node_idx].com_x - ps.pos_x[target_idx];
         float dy = nodes[node_idx].com_y - ps.pos_y[target_idx];
         float dz = nodes[node_idx].com_z - ps.pos_z[target_idx];
-        float d = std::sqrt(dx*dx + dy*dy + dz*dz);
+        float dist2 = dx*dx+dy*dy+dz*dz;
 
-        if (s / d <theta) {
+        if (s*s < theta * theta * dist2) { // s/d< theta
 
 
-            float r2 = dx*dx + dy*dy + dz*dz + eps*eps;
+            float r2 = dist2 + eps*eps;
             float inv_r3 = 1.0f / (r2* std::sqrt(r2));
 
             ps.ax[target_idx] += G * nodes[node_idx].total_mass * dx * inv_r3;
@@ -175,6 +179,7 @@ void Octree::walk(int target_idx, int node_idx, ParticleSystem &ps, float theta,
 
 void Octree::computeForce(ParticleSystem &ps, float theta, float G, float eps) const {
     std::size_t n = ps.pos_x.size();
+    #pragma omp parallel for schedule(dynamic,64) // multithreading
     for (std::size_t i=0;i<n;i++) {
         ps.ax[i] =0.0f;
         ps.ay[i] =0.0f;
