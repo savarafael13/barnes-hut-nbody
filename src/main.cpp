@@ -8,20 +8,23 @@
 
 int main() {
     InitWindow(1280, 720, "Barnes-Hut N-Body");
-    SetTargetFPS(60);
+    //SetTargetFPS(60);
 
     //
-    ParticleSystem ps(20000);
+    ParticleSystem ps(10000);
     Octree tree;
-    ps.initialState(20000,1.0f,3.0f);
+    ps.initialState(10000,1.0f,3.0f);
     tree.build(ps);
+    ViewCamera cam;
     tree.computeForce(ps,0.75f,1.0f,0.01f);
 
     while (!WindowShouldClose()) {
-        step(ps,tree,0.001f);
+        step(ps,tree,0.005f , 0.75f);
+        updateCamera(cam);
         BeginDrawing();
         ClearBackground(BLACK);
-        drawParticles(ps);
+
+        drawParticles(ps , cam);
 
         DrawFPS(16, 16);
         EndDrawing();
