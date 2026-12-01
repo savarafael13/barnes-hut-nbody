@@ -1,11 +1,11 @@
 #include "sim/octree.hpp"
 
 
-static int getOctant(int p , const Node& node , const ParticleSystem& ps) {
+static int getOctant(int p ,float cx , float cy , float cz , const ParticleSystem& ps) {
     int oct =0;
-    if (ps.pos_x[p] >= node.cx) oct |= 1;
-    if (ps.pos_y[p] >=node.cy) oct |=2;
-    if (ps.pos_z[p] >= node.cz) oct |=4;
+    if (ps.pos_x[p] >= cx) oct |= 1;
+    if (ps.pos_y[p] >=cy) oct |=2;
+    if (ps.pos_z[p] >= cz) oct |=4;
     return oct;
 }
 
@@ -26,18 +26,15 @@ int Octree::getOrCreateChild(int node_idx, int oct) {
     if (child != -1) return child;
 
     float child_half = nodes[node_idx].half_size * 0.5f;
-    float child_cx = nodes[node_idx].cx + ((oct & 1) ? child_half : - child_half);
-    float child_cy = nodes[node_idx].cy + (((oct >> 1) & 1) ? child_half : -child_half);
-    float child_cz = nodes[node_idx].cz + (((oct >> 2) & 1) ? child_half : -child_half);
 
     child = static_cast<int>(nodes.size());
-    nodes.emplace_back(child_cx,child_cy, child_cz , child_half);
+    nodes.emplace_back(child_half);
     nodes[node_idx].children[oct] = child ;
     return child;
 }
 
 
-void Octree::insert(int p, int node_idx, int depth, const ParticleSystem& ps) {
+void Octree::insert(int p, int node_idx, int depth,float cx , float cy , float cz, const ParticleSystem& ps) {
 
 
     if (nodes[node_idx].body_idx == -1) {
@@ -64,21 +61,39 @@ void Octree::insert(int p, int node_idx, int depth, const ParticleSystem& ps) {
 
 
             //route both old p and p into their child octants
-            int old_oct = getOctant(old_p, nodes[node_idx],ps);
-            int new_oct = getOctant(p, nodes[node_idx],ps);
+            float child_half = nodes[node_idx].half_size * 0.5f;
+            int old_oct = getOctant(old_p,cx,cy,cz ,ps);
+            int new_oct = getOctant(p, cx,cy,cz,ps);
             int old_child = getOrCreateChild(node_idx,old_oct);
             int new_child = getOrCreateChild(node_idx,new_oct);
-            insert(old_p , old_child,depth + 1 , ps);
-            insert(p,new_child,depth+1,ps);
+
+            //geometric coords
+            float ocx = cx + ((old_oct & 1) ? child_half : -child_half);
+            float ocy = cy + (((old_oct >> 1) & 1) ? child_half : -child_half);
+            float ocz = cz + (((old_oct >> 2) & 1) ? child_half : -child_half);
+
+            float ncx = cx + ((new_oct & 1) ? child_half : -child_half);
+            float ncy = cy + (((new_oct >> 1) & 1) ? child_half : -child_half);
+            float ncz = cz + (((new_oct >> 2) & 1) ? child_half : -child_half);
+
+            insert(old_p , old_child,depth + 1,ocx,ocy,ocz , ps);
+            insert(p,new_child,depth+1,ncx,ncy,ncz,ps);
 
         }
     }
     else if ( nodes[node_idx].body_idx == -2) {
         //internal node update mass com then descned
         addParticleMass(nodes[node_idx] , p ,ps);
-        int oct = getOctant(p,nodes[node_idx],ps);
+        float child_half = nodes[node_idx].half_size * 0.5f;
+        int oct = getOctant(p,cx,cy,cz,ps);
         int child = getOrCreateChild(node_idx,oct);
-        insert(p,child,depth + 1 ,ps);
+
+        float ncx = cx + ((oct & 1) ? child_half : -child_half);
+        float ncy = cy + (((oct >> 1) & 1) ? child_half : -child_half);
+        float ncz = cz + (((oct >> 2) & 1) ? child_half : -child_half);
+
+
+        insert(p,child,depth + 1 ,ncx,ncy,ncz,ps);
     }
     else if (nodes[node_idx].body_idx == -3) {
         //existing multi particle leaf at max depth
@@ -120,10 +135,10 @@ void Octree::build(const ParticleSystem &ps, int max_depth) {
     float half_size = std::max({he_x, he_y, he_z});
     half_size *= 1.01;
     half_size = std::max(half_size, 1e-4f);// ensure it isnt 0
-    nodes.emplace_back(cx,cy,cz,half_size);
+    nodes.emplace_back(half_size);
 
     for (std::size_t i = 0 ;i<n;++i) {
-        insert (i,0,0,ps);
+        insert (i,0,0,cx,cy,cz,ps);
     }
 }
 

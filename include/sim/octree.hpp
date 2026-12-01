@@ -3,10 +3,10 @@
 #include "sim/particle_system.hpp"
 #include <cstddef>
 #include <algorithm>
-struct Node {
+struct alignas(64) Node {
 
 
-    float cx = 0.0f,cy =0.0f,cz = 0.0f; // geometric cell center
+    // removed so node goes from 68 to 56float cx = 0.0f,cy =0.0f,cz = 0.0f; // geometric cell center
     float half_size=0.0f;
     float total_mass=0.0f;
     float com_x=0.0f, com_y=0.0f, com_z=0.0f;
@@ -14,7 +14,7 @@ struct Node {
     int body_idx = -1;
 
     Node() = default;
-    Node(float cx , float cy , float cz , float half_size ) : cx(cx) , cy(cy), cz(cz ), half_size(half_size) {};
+    Node(float half_size ) : half_size(half_size) {};
 
 };
 
@@ -25,7 +25,7 @@ private:
     int getOrCreateChild(int node_idx , int oct);
 
 
-    void insert(int p, int node_idx, int depth, const ParticleSystem& ps);
+    void insert(int p, int node_idx, int depth,float cx,  float cy , float cz,  const ParticleSystem& ps);
     void walk(int target_idx, int node_idx, ParticleSystem& ps,
               float theta, float G, float eps) const;
     void walkIterative(int target_idx , int node_idx , ParticleSystem& ps , float theta , float G , float eps) const;
