@@ -1,5 +1,5 @@
 #include "sim/integrator.hpp"
-
+#include "sim/morton.hpp"
 
 static void kick(ParticleSystem& ps , float dt ) {
     // leap frog kick drift for now
@@ -72,6 +72,7 @@ void step(ParticleSystem& ps , Octree& tree , float dt,float theta , float G ,fl
 
     kick(ps , 0.5f*dt );
     drift(ps,dt);
+    sortParticlesByMorton(ps);
     tree.build(ps);
     tree.computeForce(ps,theta,G,eps);
     kick(ps,0.5f*dt);
