@@ -28,6 +28,8 @@ add_executable(nbody
         src/sim/integrator.cpp
         src/sim/octree.cpp
         src/sim/particle_system.cpp
+        include/sim/morton.hpp
+        src/sim/morton.cpp
 
 )
 
