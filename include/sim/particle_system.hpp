@@ -20,5 +20,10 @@ struct ParticleSystem {
 
     //initial condition function
     void initialState(std::size_t n , float total_mass , float radius);
+
+    //
+    void collidingGalaxies(std::size_t n , float total_mass = 2.0f, float radius = 1.5f);
+
+
 };
 

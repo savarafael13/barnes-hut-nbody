@@ -9,27 +9,41 @@
 
 int main() {
     InitWindow(1280, 720, "Barnes-Hut N-Body");
-    //SetTargetFPS(60);
+    SetTargetFPS(60);
+    const std::size_t N = 15000;
+    const float dt = 0.005;
+    const float theta = 0.75f;
 
     //
-    ParticleSystem ps(10000);
+    ParticleSystem ps(N);
     Octree tree;
-    ps.initialState(10000,1.0f,3.0f);
-    tree.build(ps);
-    ViewCamera cam;
-    tree.computeForce(ps, 0.75f, 1.0f, 0.01f);
 
+
+    ViewCamera cam;
+    cam.zoom=110.0f;
+
+    int preset = 1;
+    bool paused = false;
+    bool show_hud = true;
+
+    resetSimulation(ps,tree,preset,theta);
 
     while (!WindowShouldClose()) {
-        step(ps, tree, 0.005f, 0.75f);
-        updateCamera(cam);
-        BeginDrawing();
-        ClearBackground(BLACK);
+        if (IsKeyPressed(KEY_SPACE)) paused = !paused;
+            if (IsKeyPressed(KEY_H))     show_hud = !show_hud;
+            if (IsKeyPressed(KEY_R))     resetSimulation(ps, tree, preset, theta);
+            if (IsKeyPressed(KEY_ONE))   resetSimulation(ps, tree, preset = 1, theta);
+            if (IsKeyPressed(KEY_TWO))   resetSimulation(ps, tree, preset = 2, theta);
 
-        drawParticles(ps , cam);
+            if (!paused) step(ps, tree, dt, theta);
+            updateCamera(cam);
 
-        DrawFPS(16, 16);
-        EndDrawing();
+            BeginDrawing();
+            ClearBackground(BLACK);
+            drawParticles(ps, cam);
+            if (show_hud) drawHUD(N, theta, paused);
+            EndDrawing();
+
     }
 
     CloseWindow();

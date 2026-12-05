@@ -77,3 +77,16 @@ void step(ParticleSystem& ps , Octree& tree , float dt,float theta , float G ,fl
     tree.computeForce(ps,theta,G,eps);
     kick(ps,0.5f*dt);
 }
+
+void resetSimulation(ParticleSystem& ps, Octree& tree, int preset,
+                         float theta, float G, float eps)
+{
+    std::size_t n = ps.pos_x.size();
+    if (preset == 1) {
+        ps.collidingGalaxies(n);
+    } else {
+        ps.initialState(n, 1.0f, 3.0f);
+    }
+    tree.build(ps);
+    tree.computeForce(ps, theta, G, eps);
+}
