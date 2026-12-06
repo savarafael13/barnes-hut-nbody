@@ -14,9 +14,9 @@ int main(int argc , char** argv) {
         return runBenchmark();
     }
 
-    InitWindow(1280, 720, "Barnes-Hut N-Body");
+    InitWindow(1000, 650, "Barnes-Hut N-Body");
     //SetTargetFPS(60);
-    const std::size_t N = 15000;
+    const std::size_t N = 12500;
 
 
     //
