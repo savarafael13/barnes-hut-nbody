@@ -5,9 +5,15 @@
 #include "sim/particle_system.hpp"
 #include "sim/integrator.hpp"
 #include "sim/octree.hpp"
+#include "sim/bench.hpp"
+#include <string_view>
 
+int main(int argc , char** argv) {
 
-int main() {
+    if (argc > 1 && std::string_view(argv[1]) == "--bench") {
+        return runBenchmark();
+    }
+
     InitWindow(1280, 720, "Barnes-Hut N-Body");
     //SetTargetFPS(60);
     const std::size_t N = 15000;

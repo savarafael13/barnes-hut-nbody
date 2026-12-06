@@ -128,7 +128,7 @@ void drawHUD(std::size_t n, float theta, bool paused) {
         DrawText(TextFormat("Particles: %zu | theta: %.2f%s",
                             n, theta, paused ? " | PAUSED" : ""),
                  16, 42, 18, Color{200, 210, 230, 200});
-        DrawText("Space: Pause | R: Reset | A: Orbit | H: Hide HUD | 1/2: Preset | Drag: Rotate | Scroll: Zoom",
+        DrawText("Space: Pause | R: Reset | A: Orbit |O: Grid/Walk | H: Hide HUD | 1/2: Preset | Drag: Rotate | Scroll: Zoom",
                  16, GetScreenHeight() - 28, 16, Color{160, 170, 190, 180});
     }
 
@@ -296,8 +296,8 @@ void drawHUD(std::size_t n, float theta, bool paused) {
         rlEnd();
 
         // Highlight the target star itself so the origin of all lines is obvious
-        DrawCircleLines(static_cast<int>(psx), static_cast<int>(psy), 6.0f, RED);
-        DrawCircle(static_cast<int>(psx), static_cast<int>(psy), 3.0f, YELLOW);
+        DrawCircleLines(static_cast<int>(psx), static_cast<int>(psy), 6.0f, WHITE);
+        DrawCircle(static_cast<int>(psx), static_cast<int>(psy), 3.0f, Color{255,60,120,255});
     }
 
     void drawOctreeOverlay(const Octree& tree, const ParticleSystem& ps,

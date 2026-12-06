@@ -34,7 +34,7 @@ private:
 public:
     void clear();
     void build(const ParticleSystem& ps, int max_depth = 24);
-    void computeForce(ParticleSystem& ps, float theta, float G, float eps) const;
+    void computeForce(ParticleSystem& ps, float theta, float G, float eps , bool parallel = true) const;
     const std::vector<Node>& getNodes() const { return nodes;}
 
     void getRootCenter(float& cx , float& cy , float& cz) const {

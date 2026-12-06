@@ -237,9 +237,9 @@ void Octree::walkIterative(int target_idx, int node_idx, ParticleSystem &ps, flo
 }
 
 
-void Octree::computeForce(ParticleSystem &ps, float theta, float G, float eps) const {
+void Octree::computeForce(ParticleSystem &ps, float theta, float G, float eps,bool parallel) const {
     std::size_t n = ps.pos_x.size();
-    #pragma omp parallel for schedule(dynamic,64) // multithreading
+    #pragma omp parallel for schedule(dynamic,64) if(parallel)// multithreading
     for (std::size_t i=0;i<n;i++) {
         walkIterative(i,0,ps,theta,G,eps);
     }

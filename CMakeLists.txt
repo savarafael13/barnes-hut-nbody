@@ -30,6 +30,8 @@ add_executable(nbody
         src/sim/particle_system.cpp
         include/sim/morton.hpp
         src/sim/morton.cpp
+        include/sim/bench.hpp
+        src/sim/bench.cpp
 
 )
 

@@ -68,13 +68,13 @@ void step(ParticleSystem& ps , float dt) {
     drift(ps,dt);
 }
 //barnes hut leapfrog kick drfit kick
-void step(ParticleSystem& ps , Octree& tree , float dt,float theta , float G ,float eps) {
+void step(ParticleSystem& ps , Octree& tree , float dt,float theta , float G ,float eps,bool parallel , bool use_morton) {
 
     kick(ps , 0.5f*dt );
     drift(ps,dt);
-    sortParticlesByMorton(ps);
+    if (use_morton) sortParticlesByMorton(ps);
     tree.build(ps);
-    tree.computeForce(ps,theta,G,eps);
+    tree.computeForce(ps,theta,G,eps,parallel);
     kick(ps,0.5f*dt);
 }
 
