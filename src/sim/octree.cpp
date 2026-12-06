@@ -126,9 +126,9 @@ void Octree::build(const ParticleSystem &ps, int max_depth) {
         max_z = std::max(max_z, ps.pos_z[i]);
     }
 
-    float cx = (min_x + max_x) /2;
-    float cy = (min_y + max_y ) / 2;
-    float cz = (min_z + max_z ) /2;
+    root_cx = (min_x + max_x) /2;
+    root_cy = (min_y + max_y ) / 2;
+    root_cz = (min_z + max_z ) /2;
     float he_x = (max_x - min_x) /2 ;//half extent
     float he_y = (max_y - min_y) /2 ;
     float he_z = (max_z - min_z) /2;
@@ -138,7 +138,7 @@ void Octree::build(const ParticleSystem &ps, int max_depth) {
     nodes.emplace_back(half_size);
 
     for (std::size_t i = 0 ;i<n;++i) {
-        insert (i,0,0,cx,cy,cz,ps);
+        insert (i,0,0,root_cx,root_cy,root_cz,ps);
     }
 }
 

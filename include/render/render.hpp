@@ -1,5 +1,6 @@
 #pragma once
 #include "sim/particle_system.hpp"
+#include "sim/octree.hpp"
 
 struct ViewCamera {
     float yaw = 0.0f;
@@ -11,7 +12,15 @@ struct ViewCamera {
 
 
 };
-
+// Holds viewer/simulation runtime toggles so main.cpp stays free of input logic
+struct AppState {
+    int preset = 1;       // 1 = colliding galaxies, 2 = single disk
+    int vis_mode = 0;     // 0 = off, 1 = octree grid, 2 = BH walk lines, 3 = both
+    bool paused = false;
+    bool show_hud = true;
+    float theta = 0.75f;
+    float dt = 0.005f;
+};
 
 
 void drawParticles(const ParticleSystem& ps , const ViewCamera& cam);
@@ -26,3 +35,7 @@ void projectPoint(float wx, float wy, float wz,
 
 void drawHUD(std::size_t n, float theta, bool paused);
 
+//mode: 0 = off 1 = octree grid , 2 = single particle bh walk , 3 = both
+void drawOctreeOverlay(const Octree& tree , const ParticleSystem& ps , const ViewCamera& cam , int mode, float theta);
+
+void handleInput(AppState& app, ParticleSystem& ps, Octree& tree);

@@ -4,6 +4,8 @@
     #include <rlgl.h>
     #include <cmath>
     #include <algorithm>
+#include "sim/integrator.hpp"
+
 
     void projectPoint(float wx, float wy, float wz,
                       const ViewCamera& cam, float half_w, float half_h,
@@ -128,4 +130,200 @@ void drawHUD(std::size_t n, float theta, bool paused) {
                  16, 42, 18, Color{200, 210, 230, 200});
         DrawText("Space: Pause | R: Reset | A: Orbit | H: Hide HUD | 1/2: Preset | Drag: Rotate | Scroll: Zoom",
                  16, GetScreenHeight() - 28, 16, Color{160, 170, 190, 180});
+    }
+
+ // Draws the 12 wireframe edges of an axis-aligned 3D cube inside an active rlBegin(RL_LINES) batch
+    static void drawWireBox(float cx, float cy, float cz, float h,
+                            const ViewCamera& cam, float half_w, float half_h,
+                            unsigned char r, unsigned char g, unsigned char b, unsigned char a)
+    {
+        static constexpr int edges[12][2] = {
+            {0,1}, {2,3}, {4,5}, {6,7}, // X edges
+            {0,2}, {1,3}, {4,6}, {5,7}, // Y edges
+            {0,4}, {1,5}, {2,6}, {3,7}  // Z edges
+        };
+
+        float sx[8], sy[8];
+        for (int c = 0; c < 8; ++c) {
+            float wx = cx + ((c & 1) ? h : -h);
+            float wy = cy + ((c & 2) ? h : -h);
+            float wz = cz + ((c & 4) ? h : -h);
+            projectPoint(wx, wy, wz, cam, half_w, half_h, sx[c], sy[c]);
+        }
+
+        rlCheckRenderBatchLimit(24);
+        rlColor4ub(r, g, b, a);
+        for (int e = 0; e < 12; ++e) {
+            rlVertex2f(sx[edges[e][0]], sy[edges[e][0]]);
+            rlVertex2f(sx[edges[e][1]], sy[edges[e][1]]);
+        }
+    }
+
+    struct WalkBox {
+        int node_idx;
+        float cx, cy, cz;
+        int depth;
+    };
+
+// Option A: Draws octree subdivisions up to max_draw_depth so dense cores show finer boxes
+    static void drawOctreeGrid(const Octree& tree, const ViewCamera& cam,
+                               float half_w, float half_h, int max_draw_depth)
+    {
+        const auto& nodes = tree.getNodes();
+        if (nodes.empty()) return;
+
+        float rcx, rcy, rcz;
+        tree.getRootCenter(rcx, rcy, rcz);
+
+        WalkBox stack[512];
+        int sp = 0;
+        stack[sp++] = {0, rcx, rcy, rcz, 0};
+
+        rlBegin(RL_LINES);
+        while (sp > 0) {
+            WalkBox cur = stack[--sp];
+            const Node& node = nodes[cur.node_idx];
+            if (node.body_idx == -1) continue;
+
+            // Fade deeper boxes slightly so the root/mid structure stays readable
+            auto alpha = static_cast<unsigned char>(std::max(20, 60 - cur.depth * 8));
+            drawWireBox(cur.cx, cur.cy, cur.cz, node.half_size,
+                        cam, half_w, half_h, 175, 190, 215, alpha);
+
+            if (node.body_idx == -2 && cur.depth < max_draw_depth) {
+                float ch = node.half_size * 0.5f;
+                for (int oct = 0; oct < 8; ++oct) {
+                    int child = node.children[oct];
+                    if (child != -1 && sp < 512) {
+                        stack[sp++] = {
+                            child,
+                            cur.cx + ((oct & 1)        ? ch : -ch),
+                            cur.cy + (((oct >> 1) & 1) ? ch : -ch),
+                            cur.cz + (((oct >> 2) & 1) ? ch : -ch),
+                            cur.depth + 1
+                        };
+                    }
+                }
+            }
+        }
+        rlEnd();
+    }
+
+    // Option B: Picks one outer star and visualizes the exact Barnes-Hut walk for it:
+    // green boxes = accepted cells (s/d < theta), yellow lines = force vectors to their COMs
+    static void drawBarnesHutWalk(const Octree& tree, const ParticleSystem& ps,
+                                    const ViewCamera& cam, float half_w, float half_h, float theta)
+    {
+        const auto& nodes = tree.getNodes();
+        std::size_t n = ps.pos_x.size();
+        if (nodes.empty() || n == 0) return;
+
+        // Pick the particle closest to a fixed outer-arm spot (1.2, 0.8, 0.0)
+        // so Morton sorting each frame doesn't make the highlighted star jump across the screen.
+        int target_idx = 0;
+        float best_d2 = 1e30f;
+        for (std::size_t i = 0; i < n; ++i) {
+            float dx = ps.pos_x[i] - 1.2f;
+            float dy = ps.pos_y[i] - 0.8f;
+            float dz = ps.pos_z[i];
+            float d2 = dx * dx + dy * dy + dz * dz;
+            if (d2 < best_d2) {
+                best_d2 = d2;
+                target_idx = static_cast<int>(i);
+            }
+        }
+
+        const float px = ps.pos_x[target_idx];
+        const float py = ps.pos_y[target_idx];
+        const float pz = ps.pos_z[target_idx];
+        const float theta2 = theta * theta;
+
+        float psx, psy;
+        projectPoint(px, py, pz, cam, half_w, half_h, psx, psy);
+
+        float rcx, rcy, rcz;
+        tree.getRootCenter(rcx, rcy, rcz);
+
+        WalkBox stack[512];
+        int sp = 0;
+        stack[sp++] = {0, rcx, rcy, rcz, 0};
+
+        rlBegin(RL_LINES);
+        while (sp > 0) {
+            WalkBox cur = stack[--sp];
+            const Node& node = nodes[cur.node_idx];
+            if (node.body_idx == -1 || node.body_idx == target_idx) continue;
+
+            float dx = node.com_x - px;
+            float dy = node.com_y - py;
+            float dz = node.com_z - pz;
+            float dist2 = dx * dx + dy * dy + dz * dz;
+
+            bool is_leaf = (node.body_idx >= 0 || node.body_idx == -3);
+            float s = 2.0f * node.half_size;
+
+            if (is_leaf || (s * s < theta2 * dist2)) {
+                // Accepted node: draw its box (skip tiny single-particle boxes so lines stay clear)
+                if (!is_leaf) {
+                    drawWireBox(cur.cx, cur.cy, cur.cz, node.half_size,
+                                cam, half_w, half_h, 175, 190, 215, 90);
+                }
+
+                // Draw approximation line from target particle to this cell's center of mass
+                float cx_s, cy_s;
+                projectPoint(node.com_x, node.com_y, node.com_z, cam, half_w, half_h, cx_s, cy_s);
+                rlCheckRenderBatchLimit(2);
+                rlColor4ub(255, 60, 120, is_leaf ? 120 : 80);
+                rlVertex2f(psx, psy);
+                rlVertex2f(cx_s, cy_s);
+            } else {
+                // Node too close/big: open its children
+                float ch = node.half_size * 0.5f;
+                for (int oct = 0; oct < 8; ++oct) {
+                    int child = node.children[oct];
+                    if (child != -1 && sp < 512) {
+                        stack[sp++] = {
+                            child,
+                            cur.cx + ((oct & 1)        ? ch : -ch),
+                            cur.cy + (((oct >> 1) & 1) ? ch : -ch),
+                            cur.cz + (((oct >> 2) & 1) ? ch : -ch),
+                            cur.depth + 1
+                        };
+                    }
+                }
+            }
+        }
+        rlEnd();
+
+        // Highlight the target star itself so the origin of all lines is obvious
+        DrawCircleLines(static_cast<int>(psx), static_cast<int>(psy), 6.0f, RED);
+        DrawCircle(static_cast<int>(psx), static_cast<int>(psy), 3.0f, YELLOW);
+    }
+
+    void drawOctreeOverlay(const Octree& tree, const ParticleSystem& ps,
+                           const ViewCamera& cam, int mode, float theta)
+    {
+        if (mode == 0) return;
+
+        const float half_w = GetScreenWidth() * 0.5f;
+        const float half_h = GetScreenHeight() * 0.5f;
+
+        if (mode == 1 || mode == 3) {
+            drawOctreeGrid(tree, cam, half_w, half_h, 5);
+        }
+        if (mode == 2 || mode == 3) {
+            drawBarnesHutWalk(tree, ps, cam, half_w, half_h, theta);
+        }
+    }
+
+void handleInput(AppState& app, ParticleSystem& ps, Octree& tree) {
+        if (IsKeyPressed(KEY_SPACE)) app.paused = !app.paused;
+        if (IsKeyPressed(KEY_H))     app.show_hud = !app.show_hud;
+        if (IsKeyPressed(KEY_O))     app.vis_mode = (app.vis_mode + 1) % 4;
+        if (IsKeyPressed(KEY_R))     resetSimulation(ps, tree, app.preset, app.theta);
+        if (IsKeyPressed(KEY_ONE))   resetSimulation(ps, tree, app.preset = 1, app.theta);
+        if (IsKeyPressed(KEY_TWO))   resetSimulation(ps, tree, app.preset = 2, app.theta);
+
+        if (IsKeyPressed(KEY_UP))    app.theta = std::min(app.theta + 0.05f, 1.50f);
+        if (IsKeyPressed(KEY_DOWN))  app.theta = std::max(app.theta - 0.05f, 0.15f);
     }

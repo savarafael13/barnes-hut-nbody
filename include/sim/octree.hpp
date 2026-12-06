@@ -22,6 +22,7 @@ class Octree {
 private:
     std::vector<Node> nodes;
     int max_depth = 24;
+    float root_cx = 0.0f, root_cy = 0.0f, root_cz = 0.0f; // save from build o renderer can walk geometry
     int getOrCreateChild(int node_idx , int oct);
 
 
@@ -34,4 +35,9 @@ public:
     void clear();
     void build(const ParticleSystem& ps, int max_depth = 24);
     void computeForce(ParticleSystem& ps, float theta, float G, float eps) const;
+    const std::vector<Node>& getNodes() const { return nodes;}
+
+    void getRootCenter(float& cx , float& cy , float& cz) const {
+        cx = root_cx , cy = root_cy , cz = root_cz;
+    }
 };

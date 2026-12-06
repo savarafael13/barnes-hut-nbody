@@ -9,10 +9,9 @@
 
 int main() {
     InitWindow(1280, 720, "Barnes-Hut N-Body");
-    SetTargetFPS(60);
+    //SetTargetFPS(60);
     const std::size_t N = 15000;
-    const float dt = 0.005;
-    const float theta = 0.75f;
+
 
     //
     ParticleSystem ps(N);
@@ -22,29 +21,29 @@ int main() {
     ViewCamera cam;
     cam.zoom=110.0f;
 
-    int preset = 1;
-    bool paused = false;
-    bool show_hud = true;
 
-    resetSimulation(ps,tree,preset,theta);
+    AppState app;
+
+    resetSimulation(ps,tree,app.preset,app.theta);
 
     while (!WindowShouldClose()) {
-        if (IsKeyPressed(KEY_SPACE)) paused = !paused;
-            if (IsKeyPressed(KEY_H))     show_hud = !show_hud;
-            if (IsKeyPressed(KEY_R))     resetSimulation(ps, tree, preset, theta);
-            if (IsKeyPressed(KEY_ONE))   resetSimulation(ps, tree, preset = 1, theta);
-            if (IsKeyPressed(KEY_TWO))   resetSimulation(ps, tree, preset = 2, theta);
+        handleInput(app, ps, tree);
+        if (!app.paused) step(ps, tree, app.dt, app.theta);
+        updateCamera(cam);
 
-            if (!paused) step(ps, tree, dt, theta);
-            updateCamera(cam);
+        BeginDrawing();
+        ClearBackground(BLACK);
 
-            BeginDrawing();
-            ClearBackground(BLACK);
-            drawParticles(ps, cam);
-            if (show_hud) drawHUD(N, theta, paused);
-            EndDrawing();
+        drawParticles(ps, cam);
+        drawOctreeOverlay(tree, ps, cam, app.vis_mode, app.theta);
+        if (app.show_hud) drawHUD(N, app.theta, app.paused);
 
+        EndDrawing();
     }
+
+
+
+
 
     CloseWindow();
     return 0;
